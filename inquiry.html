@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shot Bar MAO 渋谷｜地下VIPルーム お問い合わせ</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "Hiragino Kaku Gothic ProN", sans-serif;
+  margin: 0; padding: 16px; background: #111; color: #f5f0e6; }
+h1 { font-size: 18px; margin: 0 0 4px; color: #d4af37; }
+.sub { font-size: 12px; color: #bbb; margin-bottom: 16px; }
+label { display: block; font-size: 13px; margin: 14px 0 6px; color: #e8dfc8; }
+input, select, textarea {
+  width: 100%; padding: 10px; font-size: 16px; border-radius: 6px;
+  border: 1px solid #444; background: #1e1e1e; color: #fff;
+}
+.note { font-size: 12px; line-height: 1.7; background: #1a1a1a; border: 1px solid #333;
+  border-radius: 8px; padding: 10px 12px; margin-top: 14px; color: #ddd; }
+button {
+  width: 100%; margin-top: 20px; padding: 14px; font-size: 16px; font-weight: bold;
+  border: none; border-radius: 8px; background: #d4af37; color: #111;
+}
+button:disabled { background: #555; color: #999; }
+#result { margin-top: 16px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>お問い合わせフォーム</h1>
+<div class="sub">Shot Bar MAO 渋谷｜地下VIPルーム（完全個室カラオケラウンジ）</div>
+
+<form id="inquiryForm">
+<label for="category">お問い合わせの種類</label>
+<select id="category" required>
+  <option value="">選択してください</option>
+  <option value="ご利用について">ご利用について</option>
+  <option value="店内の設備について">店内の設備について</option>
+  <option value="料金について">料金について</option>
+  <option value="営業時間について">営業時間について</option>
+  <option value="その他">その他</option>
+</select>
+
+<label for="name">お名前（任意）</label>
+<input type="text" id="name" autocomplete="name">
+
+<label for="message">お問い合わせ内容</label>
+<textarea id="message" rows="6" required placeholder="ご質問の内容をご記入ください"></textarea>
+
+<div class="note">
+  <p>送信すると、店舗スタッフへメールで届きます。ご返信はこのLINEのトークでお送りします。</p>
+</div>
+
+<button type="submit" id="submitBtn">送信する</button>
+<div id="result"></div>
+</form>
+
+<script>
+var lineUserId = '';
+var lineDisplayName = '';
+var LIFF_ID = '2012859191-grSfLb0M';
+var API_BASE = 'https://script.google.com/macros/s/AKfycbxF0wuHe_pvJ2gDAd53tSwed9KVYMuPv6cw5GQTZGk1jvoj883M67yeQnlwqZ_IvECK/exec';
+
+// ===== LIFF初期化（LINE内で開かれた場合に userId を取得する）=====
+(function initLiff() {
+  if (!LIFF_ID || typeof liff === 'undefined') return;
+  liff.init({ liffId: LIFF_ID }).then(function () {
+    if (liff.isLoggedIn()) {
+      return liff.getProfile().then(function (profile) {
+        lineUserId = profile.userId || '';
+        lineDisplayName = profile.displayName || '';
+      });
+    }
+  }).catch(function () { /* LINE外ブラウザでは userId なしで続行 */ });
+})();
+
+var submitBtn = document.getElementById('submitBtn');
+var resultEl = document.getElementById('result');
+
+document.getElementById('inquiryForm').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var category = document.getElementById('category').value;
+  var name = document.getElementById('name').value.trim();
+  var message = document.getElementById('message').value.trim();
+  if (!category) { resultEl.textContent = 'お問い合わせの種類を選択してください。'; return; }
+  if (!message) { resultEl.textContent = 'お問い合わせ内容をご記入ください。'; return; }
+
+  submitBtn.disabled = true;
+  resultEl.textContent = '送信中です…';
+
+  fetch(API_BASE, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ action: 'inquiry', inquiry: {
+      category: category,
+      name: name,
+      message: message,
+      lineUserId: lineUserId,
+      lineDisplayName: lineDisplayName
+    } })
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (res && res.ok) {
+        resultEl.textContent = 'お問い合わせを受け付けました。\nご返信はこのLINEのトークでお送りします。';
+        if (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) {
+          setTimeout(function () { liff.closeWindow(); }, 3000);
+        }
+      } else {
+        submitBtn.disabled = false;
+        resultEl.textContent = '送信できませんでした。お手数ですが、時間をおいて再度お試しください。\n' + ((res && res.error) || '');
+      }
+    })
+    .catch(function (err) {
+      submitBtn.disabled = false;
+      resultEl.textContent = '送信できませんでした。お手数ですが、時間をおいて再度お試しください。';
+    });
+});
+</script>
+</body>
+</html>

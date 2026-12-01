@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shot Bar MAO 渋谷｜地下VIPルーム ご予約</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+* { box-sizing: border-box;}
+body { font-family: -apple-system, "Hiragino Kaku Gothic ProN", sans-serif;
+margin: 0; padding: 16px; background: #111; color: #f5f0e6;}
+h1 { font-size: 18px; margin: 0 0 4px; color: #d4af37;}
+.sub { font-size: 12px; color: #bbb; margin-bottom: 16px;}
+label { display: block; font-size: 13px; margin: 14px 0 6px; color: #e8dfc8;}
+input, select, textarea {
+width: 100%; padding: 10px; font-size: 16px; border-radius: 6px;
+border: 1px solid #444; background: #1e1e1e; color: #fff;
+}
+.plan { border: 1px solid #444; border-radius: 8px; padding: 10px 12px; margin: 8px 0; background: #1a1a1a;}
+.plan input { width: auto;}
+.plan.price { color: #d4af37; font-weight: bold;}
+.plan.disabled { opacity:.45;}
+.note { font-size: 12px; line-height: 1.7; background: #1a1a1a; border: 1px solid #333;
+border-radius: 8px; padding: 10px 12px; margin-top: 14px; color: #ddd;}
+.note p { margin: 6px 0;}
+#pricePreview { font-size: 16px; color: #d4af37; font-weight: bold; margin-top: 14px;}
+#availability { font-size: 13px; margin-top: 6px;}
+.ok { color: #7dd87d;}.ng { color: #ff8080;}
+button {
+width: 100%; margin-top: 20px; padding: 14px; font-size: 16px; font-weight: bold;
+border: none; border-radius: 8px; background: #d4af37; color: #111;
+}
+button:disabled { background: #555; color: #999;}
+#result { margin-top: 16px; font-size: 14px; line-height: 1.7; white-space: pre-wrap;}
+</style>
+</head>
+<body>
+<h1>地下VIPルーム ご予約フォーム</h1>
+<div class="sub">Shot Bar MAO 渋谷（完全個室カラオケラウンジ）／1日1組限定・店舗承認制</div>
+
+<form id="bookingForm">
+<label for="date">ご希望日</label>
+<input type="date" id="date" required>
+<div id="availability"></div>
+
+<label>プラン</label>
+<div class="plan" id="planBoxA">
+<label style="margin:0"><input type="radio" name="plan" value="A" checked>
+プランA「個室飲み放題パック」 <span class="price">¥36,000</span></label>
+<div class="sub" style="margin:4px 0 0">6名様・2時間まで／追加 1名1時間 ¥3,000／19:00〜24:00（最終入室 22:00）</div>
+</div>
+<div class="plan" id="planBoxB">
+<label style="margin:0"><input type="radio" name="plan" value="B">
+プランB「まるごと夜パック」 <span class="price">¥60,000</span></label>
+<div class="sub" style="margin:4px 0 0">6名様・5時間／追加 1名 ¥8,000／19:00〜24:00（5時間まるごと）</div>
+</div>
+
+</div>
+
+<div class="plan" id="planBoxC">
+<label style="margin:0"><input type="radio" name="plan" value="C" id="planC">
+プランC「冬の夜パック」 <span class="price">¥45,000</span></label>
+<div class="sub" style="margin:4px 0 0">6名様・5時間／追加 1名 ¥6,000／2026年12月1日〜12月31日の期間限定</div>
+</div>
+
+<label for="startTime">開始時間</label>
+<select id="startTime"></select>
+
+<div id="hoursBox">
+<label for="hours">ご利用時間（プランAのみ）</label>
+<select id="hours"></select>
+</div>
+
+<label for="guests">人数（2〜15名）</label>
+<select id="guests"></select>
+
+<label for="name">お名前</label>
+<input type="text" id="name" required autocomplete="name">
+
+<label for="tel">電話番号</label>
+<input type="tel" id="tel" required autocomplete="tel">
+
+<label for="keyword">キーワード（任意）</label>
+<input type="text" id="keyword" placeholder="ショップカードをお持ちの方はカード記載のキーワードをご入力ください" autocomplete="off">
+<div class="sub" style="margin:4px 0 0">キーワードをご入力いただいた方には、特典（アネホ1800 200ml 1本プレゼント）が適用されます。</div>
+
+<label for="note">備考（任意）</label>
+<textarea id="note" rows="3"></textarea>
+
+<div id="pricePreview"></div>
+
+<div class="note">
+<p>※料金は6名様分が最低料金です。6名様以下でも同額となります。7名様以上は1名につき追加料金が加算されます。</p>
+<p>ご予約人数は正確にお申込みください。当日の人数確認のため、防犯カメラで確認させていただく場合がございます。申告人数と異なる場合は追加料金を頂戴いたします。</p>
+<p>完全個室のため、室内で喫煙可能です</p>
+<p>14日前まで無料／13〜7日前 50%／7日前〜当日 100% のキャンセル料を頂戴いたします。お支払い済みの場合は、キャンセル料を差し引いて返金いたします。</p>
+<p>ご予約の承認後、このLINEでお支払いリンクをお送りします。お支払いの確認をもってご予約が確定いたします。</p>
+</div>
+
+<button type="submit" id="submitBtn">仮予約を申し込む</button>
+<div id="result"></div>
+</form>
+
+<script>
+var lineUserId = '';
+var LIFF_ID = '2012859191-XTnEWxBN';
+var API_BASE = 'https://script.google.com/macros/s/AKfycbxF0wuHe_pvJ2gDAd53tSwed9KVYMuPv6cw5GQTZGk1jvoj883M67yeQnlwqZ_IvECK/exec';
+
+// ===== LIFF初期化（LINE内で開かれた場合に userId を取得する）=====
+(function initLiff() {
+if (!LIFF_ID || typeof liff === 'undefined') return;
+liff.init({ liffId: LIFF_ID}).then(function () {
+if (liff.isLoggedIn()) {
+return liff.getProfile().then(function (profile) {
+lineUserId = profile.userId || '';
+});
+}
+}).catch(function () { /* LINE外ブラウザでは userId なしで続行 */});
+})();
+
+var dateEl = document.getElementById('date');
+var startEl = document.getElementById('startTime');
+var hoursEl = document.getElementById('hours');
+var guestsEl = document.getElementById('guests');
+var availEl = document.getElementById('availability');
+var priceEl = document.getElementById('pricePreview');
+var submitBtn = document.getElementById('submitBtn');
+var dateAvailable = false;
+
+// 日付の最小値を今日に設定
+var now = new Date();
+function pad(n) { return ('0' + n).slice(-2);}
+dateEl.min = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+
+// 人数セレクト（2〜15名）
+for (var g = 2; g <= 15; g++) {
+var opt = document.createElement('option');
+opt.value = g; opt.textContent = g + '名';
+guestsEl.appendChild(opt);
+}
+
+function selectedPlan() {
+return document.querySelector('input[name="plan"]:checked').value;
+}
+
+// 開始時間の選択肢をプランに応じて作り直す
+function rebuildStartTimes() {
+var plan = selectedPlan();
+var maxStart = (plan === 'A')? 22: 19; // Aは最終入室22:00／B・Cは5時間のため19:00まで
+var current = startEl.value;
+startEl.innerHTML = '';
+for (var h = 19; h <= maxStart; h++) {
+[0, 30].forEach(function (m) {
+if (h === maxStart && m === 30 && plan!== 'A') return;
+var v = pad(h) + ':' + pad(m);
+var o = document.createElement('option');
+o.value = v; o.textContent = v;
+startEl.appendChild(o);
+});
+}
+if (current && startEl.querySelector('option[value="' + current + '"]')) {
+startEl.value = current;
+}
+rebuildHours();
+}
+
+// プランAの時間数（2時間〜24:00まで）
+function rebuildHours() {
+var plan = selectedPlan();
+document.getElementById('hoursBox').style.display = (plan === 'A')? '': 'none';
+if (plan!== 'A') { updatePrice(); return;}
+var startHour = Number(startEl.value.split(':')[0]);
+var startMin = Number(startEl.value.split(':')[1]);
+var maxHours = Math.floor((24 * 60 - (startHour * 60 + startMin)) / 60);
+hoursEl.innerHTML = '';
+for (var h = 2; h <= maxHours; h++) {
+var o = document.createElement('option');
+o.value = h; o.textContent = h + '時間';
+hoursEl.appendChild(o);
+}
+updatePrice();
+}
+
+// プランCの選択可否（利用日が 2026-12-01〜2026-12-31 のときのみ）
+function refreshPlanC() {
+var d = dateEl.value; // yyyy-MM-dd
+var ok = d >= '2026-12-01' && d <= '2026-12-31';
+var radio = document.getElementById('planC');
+radio.disabled =!ok;
+document.getElementById('planBoxC').className = 'plan' + (ok? '': ' disabled');
+if (!ok && radio.checked) {
+document.querySelector('input[name="plan"][value="A"]').checked = true;
+rebuildStartTimes();
+}
+}
+
+// 料金プレビュー（サーバー側 Pricing.gs と同じ計算）
+function updatePrice() {
+var plan = selectedPlan();
+var guests = Number(guestsEl.value);
+var hours = (plan === 'A')? Number(hoursEl.value || 2): 5;
+var base = { A: 36000, B: 60000, C: 45000}[plan];
+var extra = Math.max(0, guests - 6);
+var amount = base;
+if (plan === 'A') amount += extra * hours * 3000;
+if (plan === 'B') amount += extra * 8000;
+if (plan === 'C') amount += extra * 6000;
+priceEl.textContent = 'お支払い目安: ¥' + amount.toLocaleString() + '（税込）';
+}
+
+// 空きチェック
+function checkAvailability() {
+if (!dateEl.value) { availEl.textContent = ''; dateAvailable = false; return;}
+availEl.textContent = '空き状況を確認しています…';
+fetch(API_BASE + '?action=availability&date=' + encodeURIComponent(dateEl.value))
+.then(function (r) { return r.json(); })
+.then(function (res) {
+dateAvailable =!!res.available;
+availEl.innerHTML = dateAvailable
+? '<span class="ok">この日は空きがあります</span>'
+: '<span class="ng">この日は満室です。別のお日にちをお選びください</span>';
+submitBtn.disabled =!dateAvailable;
+})
+.catch(function () {
+availEl.textContent = '空き状況を確認できませんでした';
+dateAvailable = false;
+});
+}
+
+dateEl.addEventListener('change', function () { refreshPlanC(); checkAvailability();});
+startEl.addEventListener('change', rebuildHours);
+guestsEl.addEventListener('change', updatePrice);
+hoursEl.addEventListener('change', updatePrice);
+document.querySelectorAll('input[name="plan"]').forEach(function (r) {
+r.addEventListener('change', rebuildStartTimes);
+});
+
+rebuildStartTimes();
+refreshPlanC();
+updatePrice();
+
+// ===== 送信 =====
+document.getElementById('bookingForm').addEventListener('submit', function (ev) {
+ev.preventDefault();
+if (!dateAvailable) { alert('この日は満室です。別のお日にちをお選びください'); return;}
+var plan = selectedPlan();
+var payload = {
+date: dateEl.value,
+plan: plan,
+startTime: startEl.value,
+hours: (plan === 'A')? Number(hoursEl.value || 2): 5,
+guests: Number(guestsEl.value),
+name: document.getElementById('name').value,
+tel: document.getElementById('tel').value,
+keyword: document.getElementById('keyword').value,
+note: document.getElementById('note').value,
+lineUserId: lineUserId
+};
+submitBtn.disabled = true;
+submitBtn.textContent = '送信しています…';
+fetch(API_BASE, {
+method: 'POST',
+headers: { 'Content-Type': 'text/plain' },
+body: JSON.stringify({ action: 'submit', booking: payload })
+})
+.then(function (r) { return r.json(); })
+.then(function (res) {
+var resultEl = document.getElementById('result');
+if (res.ok) {
+resultEl.innerHTML = '<span class="ok">' + res.message + '\n金額: ¥' +
+res.amount.toLocaleString() + '（税込）\n店舗の承認後、お支払いのご案内をLINEでお送りします。</span>';
+submitBtn.textContent = '申込が完了しました';
+if (typeof liff!== 'undefined' && liff.isInClient && liff.isInClient()) {
+setTimeout(function () { liff.closeWindow();}, 3000);
+}
+} else {
+resultEl.innerHTML = '<span class="ng">' + res.message + '</span>';
+submitBtn.disabled = false;
+submitBtn.textContent = '仮予約を申し込む';
+}
+})
+.catch(function (err) {
+document.getElementById('result').innerHTML =
+'<span class="ng">送信に失敗しました。時間をおいて再度お試しください。</span>';
+submitBtn.disabled = false;
+submitBtn.textContent = '仮予約を申し込む';
+});
+});
+</script>
+</body>
+</html>
