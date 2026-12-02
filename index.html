@@ -104,7 +104,8 @@ button:disabled { background: #555; color: #999;}
 
 <script>
 var lineUserId = '';
-var LIFF_ID = '<?= liffId?>';
+var LIFF_ID = '2012859191-XTnEWxBN';
+var API_BASE = 'https://script.google.com/macros/s/AKfycbxF0wuHe_pvJ2gDAd53tSwed9KVYMuPv6cw5GQTZGk1jvoj883M67yeQnlwqZ_IvECK/exec';
 
 // ===== LIFF初期化（LINE内で開かれた場合に userId を取得する）=====
 (function initLiff() {
@@ -244,8 +245,12 @@ if (!dateEl.value) { availEl.textContent = ''; dateAvailable = false; return;}
 var plan = selectedPlan();
 var hours = (plan === 'A')? Number(hoursEl.value || 2): 5;
 availEl.textContent = '空き状況を確認しています…';
-google.script.run
-.withSuccessHandler(function (res) {
+var url = API_BASE + '?action=availability&date=' + encodeURIComponent(dateEl.value) +
+'&startTime=' + encodeURIComponent(startEl.value || '19:00') +
+'&hours=' + encodeURIComponent(hours);
+fetch(url)
+.then(function (r) { return r.json(); })
+.then(function (res) {
 dateAvailable =!!res.available;
 if (dateAvailable) {
 availEl.innerHTML = '<span class="ok">この時間帯は空きがあります</span>';
@@ -262,11 +267,10 @@ availEl.innerHTML = '<span class="ng">' + msg + '</span>';
 }
 submitBtn.disabled =!dateAvailable;
 })
-.withFailureHandler(function () {
+.catch(function () {
 availEl.textContent = '空き状況を確認できませんでした';
 dateAvailable = false;
-})
-.apiCheckAvailability(dateEl.value, startEl.value, hours);
+});
 }
 
 dateEl.addEventListener('change', function () { refreshPlanC(); checkAvailability();});
@@ -300,8 +304,13 @@ lineUserId: lineUserId
 };
 submitBtn.disabled = true;
 submitBtn.textContent = '送信しています…';
-google.script.run
-.withSuccessHandler(function (res) {
+fetch(API_BASE, {
+method: 'POST',
+headers: { 'Content-Type': 'text/plain' },
+body: JSON.stringify({ action: 'submit', booking: payload })
+})
+.then(function (r) { return r.json(); })
+.then(function (res) {
 var resultEl = document.getElementById('result');
 if (res.ok) {
 resultEl.innerHTML = '<span class="ok">' + res.message + '\n金額: ¥' +
@@ -316,13 +325,12 @@ submitBtn.disabled = false;
 submitBtn.textContent = '仮予約を申し込む';
 }
 })
-.withFailureHandler(function (err) {
+.catch(function (err) {
 document.getElementById('result').innerHTML =
 '<span class="ng">送信に失敗しました。時間をおいて再度お試しください。</span>';
 submitBtn.disabled = false;
 submitBtn.textContent = '仮予約を申し込む';
-})
-.apiSubmitBooking(payload);
+});
 });
 </script>
 </body>
