@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shot Bar MAO 渋谷｜地下VIPルーム ご利用者登録（レンタルスペース）</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "Hiragino Kaku Gothic ProN", sans-serif;
+  margin: 0; padding: 16px; background: #111; color: #f5f0e6; }
+h1 { font-size: 18px; margin: 0 0 4px; color: #d4af37; }
+.sub { font-size: 12px; color: #bbb; margin-bottom: 16px; }
+label { display: block; font-size: 13px; margin: 14px 0 6px; color: #e8dfc8; }
+input {
+  width: 100%; padding: 10px; font-size: 16px; border-radius: 6px;
+  border: 1px solid #444; background: #1e1e1e; color: #fff;
+}
+.note { font-size: 12px; line-height: 1.7; background: #1a1a1a; border: 1px solid #333;
+  border-radius: 8px; padding: 10px 12px; margin-top: 14px; color: #ddd; }
+button {
+  width: 100%; margin-top: 20px; padding: 14px; font-size: 16px; font-weight: bold;
+  border: none; border-radius: 8px; background: #d4af37; color: #111;
+}
+button:disabled { background: #555; color: #999; }
+#result { margin-top: 16px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>ご利用者登録</h1>
+<div class="sub">Shot Bar MAO 渋谷｜地下VIPルーム（レンタルスペースでご予約のお客様）</div>
+
+<form id="registerForm">
+<label for="name">お名前（ご予約者名）</label>
+<input type="text" id="name" autocomplete="name" required placeholder="例：山田 太郎">
+
+<label for="date">ご利用日</label>
+<input type="date" id="date" required>
+
+<div class="note">
+  <p>ご登録いただくと、ご利用の前日に、入室方法（スマートロック）などのご案内をこのLINEでお送りします。当日は1階バーにお立ち寄りいただく必要はございません。直接、地下1階のお部屋へお越しください。</p>
+</div>
+
+<button type="submit" id="submitBtn">登録する</button>
+<div id="result"></div>
+</form>
+
+<script>
+var lineUserId = '';
+var lineDisplayName = '';
+var LIFF_ID = '2012859191-eU3sf07M';
+var API_BASE = 'https://script.google.com/macros/s/AKfycbxF0wuHe_pvJ2gDAd53tSwed9KVYMuPv6cw5GQTZGk1jvoj883M67yeQnlwqZ_IvECK/exec';
+
+// ===== LIFF初期化（LINE内で開かれた場合に userId を取得する）=====
+(function initLiff() {
+  if (!LIFF_ID || typeof liff === 'undefined') return;
+  liff.init({ liffId: LIFF_ID }).then(function () {
+    if (liff.isLoggedIn()) {
+      return liff.getProfile().then(function (profile) {
+        lineUserId = profile.userId || '';
+        lineDisplayName = profile.displayName || '';
+      });
+    }
+  }).catch(function () { /* LINE外ブラウザでは userId なしで続行 */ });
+})();
+
+// 日付の最小値を今日にする
+(function () {
+  var d = new Date();
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  document.getElementById('date').min = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+})();
+
+var submitBtn = document.getElementById('submitBtn');
+var resultEl = document.getElementById('result');
+
+document.getElementById('registerForm').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var name = document.getElementById('name').value.trim();
+  var date = document.getElementById('date').value;
+  if (!name) { resultEl.textContent = 'お名前を入力してください。'; return; }
+  if (!date) { resultEl.textContent = 'ご利用日を選択してください。'; return; }
+  if (!lineUserId) {
+    resultEl.textContent = 'LINEアプリから開いてご登録ください。公式LINEのトークに送られたリンクから開くと登録できます。';
+    return;
+  }
+
+  submitBtn.disabled = true;
+  resultEl.textContent = '登録中です…';
+
+  fetch(API_BASE, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ action: 'register', registration: {
+      name: name,
+      date: date,
+      lineUserId: lineUserId,
+      lineDisplayName: lineDisplayName
+    } })
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (res && res.ok) {
+        resultEl.textContent = 'ご登録ありがとうございます。\nご利用の前日に、このLINEでご案内をお送りします。';
+        if (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) {
+          setTimeout(function () { liff.closeWindow(); }, 3000);
+        }
+      } else {
+        submitBtn.disabled = false;
+        resultEl.textContent = '登録できませんでした。お手数ですが、時間をおいて再度お試しください。\n' + ((res && res.error) || '');
+      }
+    })
+    .catch(function (err) {
+      submitBtn.disabled = false;
+      resultEl.textContent = '登録できませんでした。お手数ですが、時間をおいて再度お試しください。';
+    });
+});
+</script>
+</body>
+</html>
