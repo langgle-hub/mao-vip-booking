@@ -39,10 +39,18 @@ button:disabled { background: #555; color: #999; }
 
 <div class="note">
   <p>ご登録いただくと、ご利用の前日に、入室方法（スマートロック）などのご案内をこのLINEでお送りします。当日は1階バーにお立ち寄りいただく必要はございません。直接、地下1階のお部屋へお越しください。</p>
+  <p>登録の最後に、LINEのトークで「登録しました」と送信していただくと登録完了です。</p>
 </div>
 
 <button type="submit" id="submitBtn">登録する</button>
 <div id="result"></div>
+<div id="lineStep" style="display:none; margin-top:16px;">
+  <div class="note">
+    <p><strong>あと1ステップで完了です。</strong><br>
+    下のボタンを押して、LINEのトークでそのまま「送信」を押してください（文面は入力済みです）。送信をもって登録完了となります。</p>
+  </div>
+  <a id="lineSendBtn" href="#" style="display:block; text-align:center; text-decoration:none; margin-top:14px; padding:14px; font-size:16px; font-weight:bold; border-radius:8px; background:#06c755; color:#fff;">LINEで「登録しました」と送る</a>
+</div>
 </form>
 
 <script>
@@ -101,10 +109,12 @@ document.getElementById('registerForm').addEventListener('submit', function (ev)
     .then(function (r) { return r.json(); })
     .then(function (res) {
       if (res && res.ok) {
-        resultEl.textContent = 'ご登録ありがとうございます。\nご利用の前日に、このLINEでご案内をお送りします。';
-        if (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) {
-          setTimeout(function () { liff.closeWindow(); }, 3000);
-        }
+        resultEl.textContent = 'ご登録を受け付けました。';
+        var msg = '登録しました：' + name + '／' + date;
+        document.getElementById('lineSendBtn').href =
+          'https://line.me/R/oaMessage/@557dtrfl/?' + encodeURIComponent(msg);
+        document.getElementById('lineStep').style.display = 'block';
+        document.getElementById('lineStep').scrollIntoView({ behavior: 'smooth', block: 'center' });
       } else {
         submitBtn.disabled = false;
         resultEl.textContent = '登録できませんでした。お手数ですが、時間をおいて再度お試しください。\n' + ((res && res.error) || '');
